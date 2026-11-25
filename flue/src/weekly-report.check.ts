@@ -70,6 +70,10 @@ const written = renderWeeklyReport(week, [{ ids: ["2026-11-02#1"] }, { ids: ["20
 assert.match(written.markdown, /今週のあらまし/);
 assert.match(written.markdown, /Alpha は終わった/);
 assert.doesNotMatch(written.markdown, /完了 · Alpha/);
+assert.match(written.markdown, /今週の結び/);
 assert.match(written.markdown, /b が残っている/);
+assert.match(written.html, /class="close"/);
+assert.match(written.html, /closing\.png/);
+assert.match(written.html, /今週の結び/);
 
 console.log("weekly-report.check ok");

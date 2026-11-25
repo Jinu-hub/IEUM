@@ -33,6 +33,7 @@ const COPY = {
     byDay: "✨ 日付別の注目",
     noCore: "この日のコアはありません。",
     noHighlights: "注目の動きはありません。",
+    closing: "🎯 今週の結び",
     active: "活動メンバー（日別）",
     columns: ["指標", "件数"],
     status: { completed: "完了", in_progress: "進行中", blocked: "ブロック", planned: "予定" },
@@ -52,6 +53,7 @@ const COPY = {
     byDay: "✨ 날짜별 주목",
     noCore: "이 날은 코어가 없습니다.",
     noHighlights: "주목할 움직임이 없습니다.",
+    closing: "🎯 이번 주 마무리",
     active: "활동 멤버 (날짜별)",
     columns: ["지표", "건수"],
     status: { completed: "완료", in_progress: "진행 중", blocked: "막힘", planned: "예정" },
@@ -71,6 +73,7 @@ const COPY = {
     byDay: "✨ Highlights by day",
     noCore: "No core for this day.",
     noHighlights: "No highlights.",
+    closing: "🎯 Closing",
     active: "Active members (by day)",
     columns: ["Metric", "Count"],
     status: { completed: "Done", in_progress: "In progress", blocked: "Blocked", planned: "Planned" },
@@ -251,8 +254,9 @@ export function renderWeeklyReport(
   topics?: WeeklyTopics["categories"],
 ) {
   const view = weeklyReportView(week, groups);
+  const copy = copyOf(week.language);
   const proseById = new Map(prose?.entries.map((entry) => [entry.id, entry.text.trim()]) ?? []);
-  const topicsHeading = copyOf(week.language).topics;
+  const topicsHeading = copy.topics;
   const topicText = new Map((topics ?? []).map((entry) => [entry.key, entry.text.trim()]));
   const topicRows = topics
     ? topicGroups(topicItems(week))
@@ -290,7 +294,7 @@ export function renderWeeklyReport(
       lines.push("");
     }
   }
-  if (prose?.closing.trim()) lines.push(prose.closing.trim(), "");
+  if (prose?.closing.trim()) lines.push(`## ${copy.closing}`, "", prose.closing.trim(), "");
   if (view.showDays) {
     lines.push(`## ${view.byDayHeading}`, "");
     for (const day of view.days) {
@@ -350,7 +354,9 @@ export function renderWeeklyReport(
     .join("");
   const byDay = view.showDays ? `<section><h2>${headingHtml(view.byDayHeading, 28)}</h2>${daySections}</section>` : "";
   const opening = prose?.opening.trim() ? `<section class="lead"><p>${htmlEsc(prose.opening.trim())}</p></section>` : "";
-  const closing = prose?.closing.trim() ? `<section class="close"><p>${htmlEsc(prose.closing.trim())}</p></section>` : "";
+  const closing = prose?.closing.trim()
+    ? `<section class="close"><p class="label">${headingHtml(copy.closing, 22, "padding:3px;background:#fff;border-radius:50%")}</p><p>${htmlEsc(prose.closing.trim())}</p></section>`
+    : "";
   const html = `<!doctype html>
 <html lang="${htmlEsc(week.language ?? "en")}">
 <head>
@@ -381,10 +387,11 @@ h1{margin:0;font-size:28px;line-height:1.25}
 .range{margin:8px 0 0;opacity:.9}
 section{padding:8px 32px 28px}
 h2{margin:22px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ebf3;font-size:16px}
-.lead,.close{margin:0 32px;padding:18px 20px;border-radius:12px;background:#f6f7fb}
-.lead{margin-top:24px;border-left:4px solid #5E6AD2}
-.close{margin-bottom:28px;background:#f7f6f2}
-.lead p,.close p,.card p{margin:0}
+.lead{margin:24px 32px 0;padding:18px 20px;border-radius:12px;background:#f6f7fb;border-left:4px solid #5E6AD2}
+.close{margin:0;padding:26px 32px 30px;background:linear-gradient(135deg,#3f4cb5,#2a3480);color:#fff}
+.close p{margin:0;font-size:16px;line-height:1.85}
+.close .label{margin:0 0 12px;font-size:13px;font-weight:700;color:#d5dbff}
+.lead p,.card p{margin:0}
 .lines p{display:flex;gap:.45em;margin:0 0 10px}
 .lines p span{flex:none;color:#5E6AD2;font-weight:700}
 .lines p:last-child{margin:0}
@@ -407,7 +414,7 @@ h2{margin:22px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ebf3;font-si
 .meta span{color:#5E6AD2;font-weight:700}
 .badge{margin-left:8px;color:#0F6B66}
 .count{margin-left:6px;color:#5c6578;font-size:13px;font-weight:400}
-@media(max-width:640px){main{margin:0;border-radius:0}header,section{padding-left:18px;padding-right:18px}.lead,.close{margin-left:18px;margin-right:18px}}
+@media(max-width:640px){main{margin:0;border-radius:0}header,section,.close{padding-left:18px;padding-right:18px}.lead{margin-left:18px;margin-right:18px}}
 </style>
 </body>
 </html>`;
