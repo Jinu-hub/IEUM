@@ -407,3 +407,61 @@ export const dailyReports = pgTable(
     pgPolicy("dr_delete", { for: "delete", to: serviceRole, using: sql`true` }),
   ]
 );
+
+// A report for one target's week. Separate from newsletter_editions: regenerating must not change a sent mail.
+// The current report is the succeeded row with the largest report_no for that target and week.
+// source_generations_json is the week's stand-in for daily_reports.core_generation_no:
+// [{ date, daily_core_id, generation_no }].
+export const weeklyReports = pgTable(
+  "weekly_reports",
+  {
+    reportId: uuid("report_id").defaultRandom().primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspace.workspaceId, { onDelete: "cascade" }),
+    targetId: uuid("target_id")
+      .notNull()
+      .references(() => targets.targetId, { onDelete: "cascade" }),
+    weekFrom: date("week_from").notNull(),
+    weekTo: date("week_to").notNull(),
+    reportNo: integer("report_no").notNull(),
+    reportStatus: dailyCoreGenerationStatus("report_status").notNull().default("processing"),
+    language: language("language").notNull(),
+    subject: text("subject"),
+    markdown: text("markdown"),
+    html: text("html"),
+    sourceGenerationsJson: jsonb("source_generations_json").notNull().default(sql`'[]'::jsonb`),
+    agentConversationId: text("agent_conversation_id"),
+    agentOutputJson: jsonb("agent_output_json"),
+    formatVersion: text("format_version").notNull(),
+    promptVersion: text("prompt_version"),
+    modelProvider: text("model_provider"),
+    modelName: text("model_name"),
+    tokenUsageJson: jsonb("token_usage_json").notNull().default(sql`'{}'::jsonb`),
+    processingMetricsJson: jsonb("processing_metrics_json").notNull().default(sql`'{}'::jsonb`),
+    validationJson: jsonb("validation_json").notNull().default(sql`'{}'::jsonb`),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_weekly_reports_no").on(table.targetId, table.weekFrom, table.weekTo, table.reportNo),
+    index("idx_weekly_reports_target_week_created").on(table.targetId, table.weekFrom, table.weekTo, table.createdAt),
+
+    pgPolicy("wr_select", {
+      for: "select",
+      to: authenticatedRole,
+      using: isMember(table.workspaceId),
+    }),
+    pgPolicy("wr_insert", { for: "insert", to: serviceRole, withCheck: sql`true` }),
+    pgPolicy("wr_update", {
+      for: "update",
+      to: serviceRole,
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+    pgPolicy("wr_delete", { for: "delete", to: serviceRole, using: sql`true` }),
+  ]
+);

@@ -2168,6 +2168,108 @@ export type Database = {
         }
         Relationships: []
       }
+      weekly_reports: {
+        Row: {
+          agent_conversation_id: string | null
+          agent_output_json: Json | null
+          created_at: string
+          error_code: string | null
+          error_message: string | null
+          finished_at: string | null
+          format_version: string
+          html: string | null
+          language: Database["public"]["Enums"]["language"]
+          markdown: string | null
+          model_name: string | null
+          model_provider: string | null
+          processing_metrics_json: Json
+          prompt_version: string | null
+          report_id: string
+          report_no: number
+          report_status: Database["public"]["Enums"]["daily_core_generation_status"]
+          source_generations_json: Json
+          started_at: string | null
+          subject: string | null
+          target_id: string
+          token_usage_json: Json
+          validation_json: Json
+          week_from: string
+          week_to: string
+          workspace_id: string
+        }
+        Insert: {
+          agent_conversation_id?: string | null
+          agent_output_json?: Json | null
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          format_version: string
+          html?: string | null
+          language: Database["public"]["Enums"]["language"]
+          markdown?: string | null
+          model_name?: string | null
+          model_provider?: string | null
+          processing_metrics_json?: Json
+          prompt_version?: string | null
+          report_id?: string
+          report_no: number
+          report_status?: Database["public"]["Enums"]["daily_core_generation_status"]
+          source_generations_json?: Json
+          started_at?: string | null
+          subject?: string | null
+          target_id: string
+          token_usage_json?: Json
+          validation_json?: Json
+          week_from: string
+          week_to: string
+          workspace_id: string
+        }
+        Update: {
+          agent_conversation_id?: string | null
+          agent_output_json?: Json | null
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          format_version?: string
+          html?: string | null
+          language?: Database["public"]["Enums"]["language"]
+          markdown?: string | null
+          model_name?: string | null
+          model_provider?: string | null
+          processing_metrics_json?: Json
+          prompt_version?: string | null
+          report_id?: string
+          report_no?: number
+          report_status?: Database["public"]["Enums"]["daily_core_generation_status"]
+          source_generations_json?: Json
+          started_at?: string | null
+          subject?: string | null
+          target_id?: string
+          token_usage_json?: Json
+          validation_json?: Json
+          week_from?: string
+          week_to?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_reports_target_id_targets_target_id_fk"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "targets"
+            referencedColumns: ["target_id"]
+          },
+          {
+            foreignKeyName: "weekly_reports_workspace_id_workspace_workspace_id_fk"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace"
+            referencedColumns: ["workspace_id"]
+          },
+        ]
+      }
       workspace: {
         Row: {
           created_at: string
