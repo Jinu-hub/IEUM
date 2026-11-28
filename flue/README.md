@@ -1,6 +1,6 @@
 # ieum-flue
 
-Daily Core와 Daily Report를 만드는 Cloudflare Worker입니다. 같은 Worker가 한 주의 highlight를 주간 리포트로도 만들지만, 주간은 DB에 쓰지 않고 메일도 보내지 않습니다. Flue(`@flue/runtime`) 런타임 위에서 Agent를 순서대로 호출합니다. 호출 순서는 코드가 정하고, 모델은 각 단계 안에서 판단만 합니다. 수집과 메일 발송은 앱 쪽이 하고, 이 Worker는 수집된 데이터를 읽어 Core를 만들고, Core에서 데일리 리포트를 만들어 저장합니다.
+Daily Core와 Daily Report를 만드는 Cloudflare Worker입니다. 같은 Worker가 한 주의 highlight를 주간 리포트로도 만들지만, Worker는 주간 행을 쓰지 않고 메일도 보내지 않습니다. 저장은 로컬 `weekly-report.run.ts`가 합니다. Flue(`@flue/runtime`) 런타임 위에서 Agent를 순서대로 호출합니다. 호출 순서는 코드가 정하고, 모델은 각 단계 안에서 판단만 합니다. 수집과 메일 발송은 앱 쪽이 하고, 이 Worker는 수집된 데이터를 읽어 Core를 만들고, Core에서 데일리 리포트를 만들어 저장합니다.
 
 배포 주소는 `https://ieum-flue.jinu30dev.workers.dev`입니다. 앱은 아직 로컬에서만 돌고(Vercel 배포는 `works/vercel-deploy.md`), 루트 `.env`의 `FLUE_BASE_URL`로 이 주소를 부릅니다.
 
@@ -51,7 +51,7 @@ flowchart TD
 
 ### Weekly (`/weekly/merge`, `/weekly/write`, `/weekly/topics`)
 
-한 주의 현재 성공 generation을 `daily_core_items`·`daily_core_metrics`에서 읽습니다(`loadWeeklyInput`). highlight가 「今週の注目の動き」, topic·progress의 tagger `primary`가 「トピック」입니다. DB에 주간 행을 만들지 않습니다. 로컬에서는 `weekly-report.run.ts`가 세 경로를 순서대로 부르고 md·html을 씁니다.
+한 주의 현재 성공 generation을 `daily_core_items`·`daily_core_metrics`에서 읽습니다(`loadWeeklyInput`). highlight가 「今週の注目の動き」, topic·progress의 tagger `primary`가 「トピック」입니다. `/weekly/*`는 응답만 돌려줍니다. 로컬 `weekly-report.run.ts`가 세 경로를 순서대로 부르고 md·html을 쓴 뒤 `weekly_reports`에 성공 행을 넣습니다.
 
 | 단계 | 누가 | 하는 일 |
 |---|---|---|
@@ -121,7 +121,7 @@ Agent마다 지시문 본문, 모델, `thinkingLevel`, 버전을 프롬프트 DB
 | `core_json` 스키마 `CORE_SCHEMA_VERSION` | `daily-core.ts` | generation |
 | 리포트 렌더 `REPORT_FORMAT_VERSION` | `daily-report.ts` (`daily-report-code-v1.0`) | report `format_version` |
 | 리포트 지시문 (writer + finalizer) | Core 지시문과 같은 꼴. 코드 기본값: `daily-report-writer-v1.0`, `daily-report-finalizer-v1.0` | report `prompt_version`(저장된 초안을 받았으면 writer 자리에 `given-draft`) |
-| 주간 지시문 | 호출마다 하나. 코드 기본값: `weekly-merge-v1.0`, `weekly-writer-v1.0`, `weekly-topics-v1.0` | 응답의 `promptVersion`. 주간 결과를 저장하는 테이블은 없음 |
+| 주간 지시문 | 호출마다 하나. 코드 기본값: `weekly-merge-v1.0`, `weekly-writer-v1.0`, `weekly-topics-v1.0` | 응답의 `promptVersion`. 러너가 `weekly_reports.prompt_version`에 `+`로 이어 저장 |
 
 반려는 재제출마다 모델이 JSON 전체를 다시 내므로 비용이 큽니다. 그래서 `runAgent`가 스트림의 반려(`tool-output-error`, 스키마 실패 포함)를 세다가 `MAX_REJECTIONS`(2)에 이르면 `handle.abort()`로 멈춥니다. 이 경우 generation이나 report는 `failed`가 됩니다.
 
@@ -184,7 +184,7 @@ npx tsx src/daily-core.check.ts        # 규칙 테스트 (flue/ 에서)
 npx tsx src/daily-report.check.ts      # 리포트 규칙·렌더 테스트
 npx tsx src/daily-report.run.ts <core.json> <out> [report.json]   # 리포트 미리보기 파일
 npx tsx src/core-agent.run.ts --agent <extractor|interpreter|structurer> --label <name> [--runs 3] [--id <dailyCoreId>] [--from <이전 결과 .json>] [--signals-mode raw+signals|signals]   # Core Agent 하나 실행·저장 (로컬 Worker 필요)
-npx tsx src/weekly-report.run.ts <targetId> <from> <to> <out>   # 머지 → Writer → 토픽 → md·html. 중간에 <out>.merge.json, <out>.writer.json
+npx tsx src/weekly-report.run.ts <targetId> <from> <to> <out>   # 머지 → Writer → 토픽 → md·html → weekly_reports. 중간에 <out>.merge.json, <out>.writer.json
 npx tsx src/weekly-input.run.ts [targetId from to]
 npx tsx src/weekly-merge.run.ts <targetId> <from> <to> <out>
 npx tsx src/weekly-writer.run.ts <targetId> <from> <to> <groups.json> <out>
@@ -203,5 +203,5 @@ npm run deploy                         # vite build + wrangler deploy
 ## 아직 연결되지 않은 것
 
 - 매일 자동으로 도는 Cron. 지금은 앱의 즉시 발송이 수집 → Core → 리포트 → 메일을 한 번에 돌리지만, 날짜는 `target-processing.ts`의 `DAILY_CORE_TEST_DATE`(테스트용 임시 고정 날짜)로 고정.
-- 주간 리포트의 저장 테이블, 메일, Cron. `/weekly/*`는 응답만 돌려줌.
+- 주간 리포트 메일, Cron. 저장은 `weekly-report.run.ts`만 하고 `/weekly/*`는 응답만 돌려줌.
 - Supabase 쓰기는 REST로 순서대로 함(트랜잭션 없음). 중간에 죽으면 generation이나 report가 `processing`으로 남음. items·metrics projection이 실패해도 generation은 `succeeded`로 남음.

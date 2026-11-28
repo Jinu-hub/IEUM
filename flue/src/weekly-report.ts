@@ -14,6 +14,7 @@ const TOPIC_LABELS: Record<string, string> = {
 type WeeklyProse = { opening: string; entries: { id: string; text: string }[]; closing: string };
 
 export const WEEKLY_MAIN_CAP = 7;
+export const WEEKLY_FORMAT_VERSION = "weekly-report-code-v1.0";
 
 export function movementKey(ids: string[]) {
   return [...ids]
@@ -419,4 +420,48 @@ h2{margin:22px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ebf3;font-si
 </body>
 </html>`;
   return { view, markdown, html };
+}
+
+// One succeeded weekly_reports row. The caller picks report_no (max + 1 for that target and week).
+export function weeklyReportInsert(args: {
+  workspaceId: string;
+  week: WeeklyInput;
+  reportNo: number;
+  rendered: { view: WeeklyReportView; markdown: string; html: string };
+  groups: { ids: string[] }[];
+  prose: WeeklyProse;
+  categories: WeeklyTopics["categories"];
+  promptVersions: (string | undefined)[];
+  models: (string | undefined)[];
+  usage: { merge?: unknown; writer?: unknown; topics?: unknown };
+  elapsedMs: number;
+  startedAt: string;
+  finishedAt: string;
+}) {
+  const models = [...new Set(args.models.filter((model): model is string => Boolean(model)))].map((model) => model.split("/"));
+  const promptVersion = args.promptVersions.filter(Boolean).join("+");
+  return {
+    workspace_id: args.workspaceId,
+    target_id: args.week.target_id,
+    week_from: args.week.from,
+    week_to: args.week.to,
+    report_no: args.reportNo,
+    report_status: "succeeded",
+    language: args.week.language ?? "en",
+    subject: `${args.rendered.view.title} ${args.rendered.view.range}`,
+    markdown: args.rendered.markdown,
+    html: args.rendered.html,
+    source_generations_json: args.week.days.flatMap((day) =>
+      day.core ? [{ date: day.date, daily_core_id: day.core.daily_core_id, generation_no: day.core.generation_no }] : [],
+    ),
+    agent_output_json: { groups: args.groups, report: args.prose, categories: args.categories },
+    format_version: WEEKLY_FORMAT_VERSION,
+    prompt_version: promptVersion || null,
+    model_provider: models.length ? models.map(([provider]) => provider).join("+") : null,
+    model_name: models.length ? models.map((parts) => parts.slice(1).join("/")).join("+") : null,
+    token_usage_json: { calls: args.usage },
+    processing_metrics_json: { elapsed_ms: args.elapsedMs },
+    started_at: args.startedAt,
+    finished_at: args.finishedAt,
+  };
 }

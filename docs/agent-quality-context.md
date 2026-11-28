@@ -51,7 +51,7 @@ app/features/cron/api/target-processing.ts: processTarget
 - `daily-core.ts: buildAgentInput`은 스레드, 작성자 표, 사람 목록, 근거 ref를 만든다. 독립 봇 알림은 제외하되 답글이 달린 부모는 유지한다. ref는 해당 입력 안의 식별자이므로 다른 수집본과 섞지 않는다.
 - Core 성공 시 `daily_core_data.current_generation_no` 갱신. 실패하면 이전 current 유지. 주간은 current이면서 성공한 generation의 projection을 읽는다.
 - Report는 `daily_reports.core_generation_no`로 원본 Core를 연결한다. `quality.status === "empty"`인 Report는 모델 호출 없이 렌더한다. 이 특례를 Core 전체가 모델을 생략한다는 뜻으로 확대하지 않는다.
-- 주간 생성은 DB의 입력을 읽지만 주간 결과 저장 테이블·메일 발송은 아직 없다.
+- 주간 생성은 DB의 입력을 읽는다. `weekly-report.run.ts`가 렌더 뒤 `weekly_reports`에 성공 행을 넣는다. `/weekly/*`는 저장하지 않고, 메일 발송은 아직 없다.
 - 코드상 즉시 발송 날짜가 `DAILY_CORE_TEST_DATE = "2026-11-16"`으로 고정되어 있다. 실제 오늘 날짜라고 가정하지 않는다. 자동 Cron 연결, 앱 배포 완료 여부는 최신 작업 기록과 배포 상태를 재확인한다.
 
 ## 3. 에이전트별 책임과 평가할 것

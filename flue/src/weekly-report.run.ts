@@ -1,4 +1,4 @@
-// Merge, then writer, then topics, and render the weekly report. No DB write.
+// Merge, then writer, then topics, render, and insert one succeeded weekly_reports row. No mail.
 // Run: npx tsx flue/src/weekly-report.run.ts <targetId> <from> <to> <out>
 // Writes <out>.merge.json and <out>.writer.json as each step finishes, so a later step
 // can be re-run alone with weekly-writer.run.ts / weekly-topics.run.ts.
@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { loadWeeklyInput, type Db } from "./weekly-input.ts";
-import { renderWeeklyReport } from "./weekly-report.ts";
+import { renderWeeklyReport, weeklyReportInsert } from "./weekly-report.ts";
 import type { WeeklyTopics } from "./weekly-topics.ts";
 import type { WeeklyDraft } from "./weekly-writer.ts";
 
@@ -22,6 +22,7 @@ for (const line of readFileSync(new URL("../.dev.vars", import.meta.url), "utf8"
   env[trimmed.slice(0, cut)] = trimmed.slice(cut + 1).replace(/^"|"$/g, "");
 }
 const base = env.FLUE_BASE_URL ?? "http://localhost:8787";
+const startedAt = new Date();
 
 type Call = {
   status: string;
@@ -77,10 +78,47 @@ writeFileSync(`${out}.json`, JSON.stringify({ merge, writer, topics }, null, 2))
 writeFileSync(`${out}.md`, rendered.markdown);
 writeFileSync(`${out}.html`, rendered.html);
 
+const [target] = await db<{ workspace_id: string }>(`targets?target_id=eq.${targetId}&select=workspace_id`);
+if (!target) throw new Error(`target ${targetId} not found`);
+const [last] = await db<{ report_no: number }>(
+  `weekly_reports?target_id=eq.${targetId}&week_from=eq.${from}&week_to=eq.${to}&select=report_no&order=report_no.desc&limit=1`,
+);
 const steps = [merge, writer, topics];
+const finishedAt = new Date();
+const saved = await fetch(`${env.SUPABASE_URL}/rest/v1/weekly_reports`, {
+  method: "POST",
+  headers: {
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    "Content-Type": "application/json",
+    Prefer: "return=representation",
+  },
+  body: JSON.stringify(
+    weeklyReportInsert({
+      workspaceId: target.workspace_id,
+      week,
+      reportNo: (last?.report_no ?? 0) + 1,
+      rendered,
+      groups,
+      prose: writer.report,
+      categories: topics.categories,
+      promptVersions: [merge.promptVersion, writer.promptVersion, topics.promptVersion],
+      models: [merge.model, writer.model, topics.model],
+      usage: { merge: merge.usage, writer: writer.usage, topics: topics.usage },
+      elapsedMs: steps.reduce((sum, step) => sum + (step.elapsedMs ?? 0), 0),
+      startedAt: startedAt.toISOString(),
+      finishedAt: finishedAt.toISOString(),
+    }),
+  ),
+});
+if (!saved.ok) throw new Error(`weekly_reports ${saved.status}: ${await saved.text()}`);
+const [report] = (await saved.json()) as { report_id: string; report_no: number }[];
+
 console.log(
   JSON.stringify({
     out,
+    reportId: report?.report_id,
+    reportNo: report?.report_no,
     groups: merge.groups.length,
     entries: writer.report.entries.length,
     categories: topics.categories.map((entry) => ({ key: entry.key, ids: entry.ids.length })),

@@ -1,6 +1,6 @@
 // Run: npx tsx flue/src/weekly-report.check.ts
 import assert from "node:assert/strict";
-import { renderWeeklyReport, weeklyBodyProblems, weeklyReportProblems } from "./weekly-report.ts";
+import { renderWeeklyReport, weeklyBodyProblems, weeklyReportInsert, weeklyReportProblems } from "./weekly-report.ts";
 import type { WeeklyInput } from "./weekly-input.ts";
 
 const week: WeeklyInput = {
@@ -75,5 +75,39 @@ assert.match(written.markdown, /b が残っている/);
 assert.match(written.html, /class="close"/);
 assert.match(written.html, /closing\.png/);
 assert.match(written.html, /今週の結び/);
+
+const row = weeklyReportInsert({
+  workspaceId: "ws",
+  week,
+  reportNo: 2,
+  rendered: written,
+  groups: [{ ids: ["2026-11-02#1"] }, { ids: ["2026-11-02#2"] }],
+  prose: {
+    opening: "今週のあらまし。",
+    entries: [
+      { id: "2026-11-02#1", text: "Alpha は終わった。" },
+      { id: "2026-11-02#2", text: "b は止まっている。" },
+    ],
+    closing: "b が残っている。",
+  },
+  categories: [],
+  promptVersions: ["weekly-merge-v1.0", "weekly-writer-v1.0"],
+  models: ["openai/gpt-6-sol", "openai/gpt-6-sol"],
+  usage: {},
+  elapsedMs: 10,
+  startedAt: "2026-11-28T00:00:00.000Z",
+  finishedAt: "2026-11-28T00:00:01.000Z",
+});
+assert.equal(row.subject, "Team Weekly Report 2026-11-02 – 2026-11-04");
+assert.equal(row.report_no, 2);
+assert.equal(row.report_status, "succeeded");
+assert.equal(row.prompt_version, "weekly-merge-v1.0+weekly-writer-v1.0");
+assert.equal(row.model_provider, "openai");
+assert.equal(row.model_name, "gpt-6-sol");
+assert.equal(row.language, "ja");
+assert.deepEqual(row.source_generations_json, [
+  { date: "2026-11-02", daily_core_id: "d", generation_no: 1 },
+  { date: "2026-11-03", daily_core_id: "e", generation_no: 1 },
+]);
 
 console.log("weekly-report.check ok");
