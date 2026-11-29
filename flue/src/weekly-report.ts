@@ -422,6 +422,62 @@ h2{margin:22px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ebf3;font-si
   return { view, markdown, html };
 }
 
+// Mail clients drop <style>, so the preview stylesheet is copied onto the elements it already targets.
+// ponytail: no mobile overrides; the preview's @media rule is removed with the stylesheet.
+const MAIL_CLASS: Record<string, string> = {
+  kicker: "margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8",
+  range: "margin:8px 0 0;opacity:.9",
+  lead: "margin:24px 32px 0;padding:18px 20px;border-radius:12px;background:#f6f7fb;border-left:4px solid #5E6AD2",
+  close: "margin:0;padding:26px 32px 30px;background:linear-gradient(135deg,#3f4cb5,#2a3480);color:#fff",
+  label: "margin:0 0 12px;font-size:13px;font-weight:700;color:#d5dbff",
+  sub: "margin:18px 0 8px;color:#5c6578;font-size:13px",
+  metrics: "display:flex;gap:10px;flex-wrap:wrap",
+  metric: "flex:1;min-width:120px;padding:14px 16px;border-radius:12px;background:#f6f7fb",
+  days: "display:flex;gap:8px",
+  day: "flex:1;min-width:0;padding:8px 2px 10px;border-radius:10px;background:#f6f7fb;text-align:center",
+  mute: "opacity:.4",
+  note: "color:#5c6578",
+  card: "margin:0 0 12px;padding:16px 18px;border:1px solid #e8ebf3;border-radius:12px",
+  meta: "color:#5c6578;font-size:13px",
+  who: "color:#5c6578;font-size:13px;margin:0 0 8px",
+  badge: "margin-left:8px;color:#0F6B66",
+  count: "margin-left:6px;color:#5c6578;font-size:13px;font-weight:400",
+};
+const MAIL_TAG: Record<string, string> = {
+  body: "margin:0;background:#eef0f6;color:#1c2434;font:16px/1.7 -apple-system,BlinkMacSystemFont,'Hiragino Sans','Apple SD Gothic Neo',sans-serif",
+  main: "max-width:720px;margin:28px auto;background:#fff;border:1px solid #e1e4ee;border-radius:16px;overflow:hidden",
+  header: "padding:32px 32px 26px;background:linear-gradient(135deg,#5E6AD2,#3f4cb5);color:#fff",
+  h1: "margin:0;font-size:28px;line-height:1.25",
+  h2: "margin:22px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ebf3;font-size:16px",
+  h3: "margin:6px 0 8px;font-size:16px;line-height:1.45",
+  section: "padding:8px 32px 28px",
+  p: "margin:0;font-size:16px;line-height:1.85",
+};
+
+export function weeklyMailHtml(html: string) {
+  let out = html.replace(/<style>[\s\S]*?<\/style>/, "");
+  out = out.replace(/class="([^"]+)"/g, (_match, names: string) => {
+    const style = names
+      .split(/\s+/)
+      .map((name) => MAIL_CLASS[name])
+      .filter(Boolean)
+      .join(";");
+    return `class="${names}"${style ? ` style="${style}"` : ""}`;
+  });
+  out = out.replace(
+    /<b>([^<]*)<\/b><span>([^<]*)<\/span>/g,
+    `<b style="display:block;font-size:28px;line-height:1.1;color:#3f4cb5">$1</b><span style="color:#5c6578;font-size:13px">$2</span>`,
+  );
+  out = out.replace(
+    /(<div class="day[^"]*"[^>]*>)<span>([^<]*)<\/span><b>([^<]*)<\/b><em>([^<]*)<\/em>/g,
+    `$1<span style="display:block;font-size:11px;color:#5c6578">$2</span><b style="display:block;margin-top:2px;font-size:12px;font-weight:600">$3</b><em style="display:block;margin-top:4px;font-style:normal;font-size:18px;color:#3f4cb5">$4</em>`,
+  );
+  out = out.replace(/(<p class="meta"[^>]*>)<span>/g, `$1<span style="color:#5E6AD2;font-weight:700">`);
+  out = out.replace(/<span>・<\/span>/g, `<span style="color:#5E6AD2;font-weight:700">・</span>`);
+  out = out.replace(/<(body|main|header|h1|h2|h3|section|p)(?![^>]*\bstyle=)/g, (_match, tag: string) => `<${tag} style="${MAIL_TAG[tag]}"`);
+  return out;
+}
+
 // One succeeded weekly_reports row. The caller picks report_no (max + 1 for that target and week).
 export function weeklyReportInsert(args: {
   workspaceId: string;

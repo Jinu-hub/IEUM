@@ -1,6 +1,6 @@
 // Run: npx tsx flue/src/weekly-report.check.ts
 import assert from "node:assert/strict";
-import { renderWeeklyReport, weeklyBodyProblems, weeklyReportInsert, weeklyReportProblems } from "./weekly-report.ts";
+import { renderWeeklyReport, weeklyBodyProblems, weeklyMailHtml, weeklyReportInsert, weeklyReportProblems } from "./weekly-report.ts";
 import type { WeeklyInput } from "./weekly-input.ts";
 
 const week: WeeklyInput = {
@@ -109,5 +109,10 @@ assert.deepEqual(row.source_generations_json, [
   { date: "2026-11-02", daily_core_id: "d", generation_no: 1 },
   { date: "2026-11-03", daily_core_id: "e", generation_no: 1 },
 ]);
+const mailed = weeklyMailHtml(written.html);
+assert.equal(mailed.includes("<style>"), false);
+assert.match(mailed, /class="close" style="[^"]*#3f4cb5/);
+assert.match(mailed, /<body style="/);
+assert.match(mailed, /#d5dbff/);
 
 console.log("weekly-report.check ok");

@@ -539,6 +539,8 @@ import {
       // No FK: daily-core/schema.ts imports this file, so referencing its tables here would be circular.
       dailyCoreId: uuid("daily_core_id"),
       dailyReportId: uuid("daily_report_id"),
+      // No FK: weekly_reports lives in daily-core/schema.ts, which imports this file.
+      weeklyReportId: uuid("weekly_report_id"),
       // An explicit resend (DAILY_MAIL_FORCE=1); not counted by the one-mail-per-day index.
       forced: boolean("forced").notNull().default(false),
     },
@@ -549,6 +551,10 @@ import {
       uniqueIndex("uq_editions_daily_core_sent")
         .on(table.dailyCoreId)
         .where(sql`${table.status} in ('sending', 'delivered', 'partial') and ${table.forced} = false`),
+      // One weekly mail per target and week. `failed` drops out so that week can be retried.
+      uniqueIndex("uq_editions_weekly_target_sent")
+        .on(table.targetId, table.periodKey)
+        .where(sql`${table.period} = 'weekly' and ${table.status} in ('sending', 'delivered', 'partial') and ${table.forced} = false`),
       // GIN index for JSONB queries - created via SQL migration
       // CREATE INDEX idx_newsletter_editions_stats_gin ON newsletter_editions USING GIN (stats_json);
   

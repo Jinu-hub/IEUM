@@ -1,0 +1,2 @@
+ALTER TABLE "newsletter_editions" ADD COLUMN "weekly_report_id" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "uq_editions_weekly_target_sent" ON "newsletter_editions" USING btree ("target_id","period_key") WHERE "newsletter_editions"."period" = 'weekly' and "newsletter_editions"."status" in ('sending', 'delivered', 'partial') and "newsletter_editions"."forced" = false;

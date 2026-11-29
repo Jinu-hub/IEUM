@@ -1149,6 +1149,7 @@ export type Database = {
           subject: string | null
           target_id: string
           text_body: string | null
+          weekly_report_id: string | null
           workspace_id: string
         }
         Insert: {
@@ -1171,6 +1172,7 @@ export type Database = {
           subject?: string | null
           target_id: string
           text_body?: string | null
+          weekly_report_id?: string | null
           workspace_id: string
         }
         Update: {
@@ -1193,6 +1195,7 @@ export type Database = {
           subject?: string | null
           target_id?: string
           text_body?: string | null
+          weekly_report_id?: string | null
           workspace_id?: string
         }
         Relationships: [
