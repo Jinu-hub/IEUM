@@ -111,6 +111,12 @@ assert.deepEqual(row.source_generations_json, [
 ]);
 const mailed = weeklyMailHtml(written.html);
 assert.equal(mailed.includes("<style>"), false);
+assert.equal(mailed.includes("display:flex"), false);
+assert.equal(mailed.includes("<main"), false);
+assert.match(mailed, /class="sheet" style="[^"]*max-width:720px/);
+assert.match(mailed, /<table role="presentation" class="metrics" style="[^"]*table-layout:fixed/);
+assert.match(mailed, /<table role="presentation" class="days" style="[^"]*table-layout:fixed/);
+assert.match(mailed, /<td class="day" style="[^"]*text-align:center[^>]*><span style=/);
 assert.match(mailed, /class="close" style="[^"]*#3f4cb5/);
 assert.match(mailed, /<body style="/);
 assert.match(mailed, /#d5dbff/);

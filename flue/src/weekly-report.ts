@@ -307,24 +307,34 @@ export function renderWeeklyReport(
     }
   }
   const markdown = lines.join("\n");
-  const metricCards = view.metrics
-    .map(
-      (metric) =>
-        `<div class="metric"><b>${metric.value}</b><span>${htmlEsc(metric.label)}</span></div>`,
-    )
-    .join("");
+  const metricCols = Math.min(view.metrics.length, 3);
+  const metricWidth = metricCols ? `${(100 / metricCols).toFixed(2)}%` : "";
+  const metricRows: string[] = [];
+  for (let i = 0; metricCols && i < view.metrics.length; i += metricCols) {
+    const cells = Array.from({ length: metricCols }, (_, j) => {
+      const metric = view.metrics[i + j];
+      return metric
+        ? `<td class="metric" width="${metricWidth}" valign="top"><b>${metric.value}</b><span>${htmlEsc(metric.label)}</span></td>`
+        : `<td width="${metricWidth}"></td>`;
+    }).join("");
+    metricRows.push(`<tr>${cells}</tr>`);
+  }
+  const metricCards = metricRows.length
+    ? `<div class="metrics-wrap"><table role="presentation" class="metrics" width="100%">${metricRows.join("")}</table></div>`
+    : "";
   const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   if (week.language === "ja") weekday.splice(0, 7, "日", "月", "火", "水", "木", "金", "土");
   if (week.language === "ko") weekday.splice(0, 7, "일", "월", "화", "수", "목", "금", "토");
   const activeCount = new Map(view.activeByDay.map((row) => [row.date, row.value]));
+  const dayWidth = view.days.length ? `${(100 / view.days.length).toFixed(2)}%` : "";
   const active = view.activeByDay.length
-    ? `<p class="sub">${htmlEsc(view.activeHeading)}</p><div class="days">${view.days
+    ? `<p class="sub">${htmlEsc(view.activeHeading)}</p><div class="days-wrap"><table role="presentation" class="days" width="100%"><tr>${view.days
         .map((day) => {
           const count = activeCount.get(day.date);
           const label = weekday[new Date(`${day.date}T00:00:00Z`).getUTCDay()];
-          return `<div class="day${count == null ? " mute" : ""}"><span>${label}</span><b>${day.date.slice(5).replace("-", "/")}</b><em>${count ?? "–"}</em></div>`;
+          return `<td class="day${count == null ? " mute" : ""}" width="${dayWidth}" align="center" valign="top"><span>${label}</span><b>${day.date.slice(5).replace("-", "/")}</b><em>${count ?? "–"}</em></td>`;
         })
-        .join("")}</div>`
+        .join("")}</tr></table></div>`
     : "";
   const daySections = view.days
     .map((day) => {
@@ -366,22 +376,22 @@ export function renderWeeklyReport(
 <title>${htmlEsc(view.title)}</title>
 </head>
 <body>
-<main>
+<div class="sheet">
 <header>
 <p class="kicker">Weekly Report</p>
 <h1>${htmlEsc(view.title.replace(/ Weekly Report$/, ""))}</h1>
 <p class="range">${htmlEsc(view.range)}</p>
 </header>
 ${opening}
-${metricCards ? `<section><h2>${headingHtml(view.metricsHeading, 28)}</h2><div class="metrics">${metricCards}</div>${active}</section>` : ""}
+${metricCards || active ? `<section><h2>${headingHtml(view.metricsHeading, 28)}</h2>${metricCards}${active}</section>` : ""}
 ${view.movementsHeading ? `<section><h2>${headingHtml(view.movementsHeading, 28)}</h2>${movementHtml}</section>` : ""}
 ${topicHtml ? `<section><h2>${headingHtml(topicsHeading, 28)}</h2>${topicHtml}</section>` : ""}
 ${closing}
 ${byDay}
-</main>
+</div>
 <style>
 body{margin:0;background:#eef0f6;color:#1c2434;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Apple SD Gothic Neo",sans-serif}
-main{max-width:720px;margin:28px auto;background:#fff;border:1px solid #e1e4ee;border-radius:16px;overflow:hidden}
+.sheet{max-width:720px;margin:28px auto;background:#fff;border:1px solid #e1e4ee;border-radius:16px;overflow:hidden}
 header{padding:32px 32px 26px;background:linear-gradient(135deg,#5E6AD2,#3f4cb5);color:#fff}
 .kicker{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
 h1{margin:0;font-size:28px;line-height:1.25}
@@ -396,15 +406,17 @@ h2{margin:22px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ebf3;font-si
 .lines p{display:flex;gap:.45em;margin:0 0 10px}
 .lines p span{flex:none;color:#5E6AD2;font-weight:700}
 .lines p:last-child{margin:0}
-.metrics{display:flex;gap:10px;flex-wrap:wrap}
-.metric{flex:1;min-width:120px;padding:14px 16px;border-radius:12px;background:#f6f7fb}
+.metrics-wrap{margin:0 -10px}
+.metrics{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:10px 8px}
+.metric{padding:14px 16px;border-radius:12px;background:#f6f7fb;vertical-align:top}
 .metric b{display:block;font-size:28px;line-height:1.1;color:#3f4cb5}
 .metric span{color:#5c6578;font-size:13px}
 .sub{margin:18px 0 8px;color:#5c6578;font-size:13px}
-.days{display:flex;gap:8px}
-.day{flex:1;min-width:0;padding:8px 2px 10px;border-radius:10px;background:#f6f7fb;text-align:center}
+.days-wrap{margin:0 -8px}
+.days{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:8px}
+.day{padding:8px 2px 10px;border-radius:10px;background:#f6f7fb;text-align:center;vertical-align:top}
 .day span{display:block;font-size:11px;color:#5c6578}
-.day b{display:block;margin-top:2px;font-size:12px;font-weight:600}
+.day b{display:block;margin-top:2px;font-size:12px;font-weight:600;white-space:nowrap}
 .day em{display:block;margin-top:4px;font-style:normal;font-size:18px;color:#3f4cb5}
 .day.mute{opacity:.4}
 .note{color:#5c6578}
@@ -415,7 +427,7 @@ h2{margin:22px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ebf3;font-si
 .meta span{color:#5E6AD2;font-weight:700}
 .badge{margin-left:8px;color:#0F6B66}
 .count{margin-left:6px;color:#5c6578;font-size:13px;font-weight:400}
-@media(max-width:640px){main{margin:0;border-radius:0}header,section,.close{padding-left:18px;padding-right:18px}.lead{margin-left:18px;margin-right:18px}}
+@media(max-width:640px){.sheet{margin:0;border-radius:0}header,section,.close{padding-left:18px;padding-right:18px}.lead{margin-left:18px;margin-right:18px}}
 </style>
 </body>
 </html>`;
@@ -425,16 +437,19 @@ h2{margin:22px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ebf3;font-si
 // Mail clients drop <style>, so the preview stylesheet is copied onto the elements it already targets.
 // ponytail: no mobile overrides; the preview's @media rule is removed with the stylesheet.
 const MAIL_CLASS: Record<string, string> = {
+  sheet: "max-width:720px;margin:28px auto;background:#fff;border:1px solid #e1e4ee;border-radius:16px;overflow:hidden",
   kicker: "margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8",
   range: "margin:8px 0 0;opacity:.9",
   lead: "margin:24px 32px 0;padding:18px 20px;border-radius:12px;background:#f6f7fb;border-left:4px solid #5E6AD2",
   close: "margin:0;padding:26px 32px 30px;background:linear-gradient(135deg,#3f4cb5,#2a3480);color:#fff",
   label: "margin:0 0 12px;font-size:13px;font-weight:700;color:#d5dbff",
   sub: "margin:18px 0 8px;color:#5c6578;font-size:13px",
-  metrics: "display:flex;gap:10px;flex-wrap:wrap",
-  metric: "flex:1;min-width:120px;padding:14px 16px;border-radius:12px;background:#f6f7fb",
-  days: "display:flex;gap:8px",
-  day: "flex:1;min-width:0;padding:8px 2px 10px;border-radius:10px;background:#f6f7fb;text-align:center",
+  "metrics-wrap": "margin:0 -10px",
+  metrics: "width:100%;table-layout:fixed;border-collapse:separate;border-spacing:10px 8px",
+  metric: "padding:14px 16px;border-radius:12px;background:#f6f7fb;vertical-align:top",
+  "days-wrap": "margin:0 -8px",
+  days: "width:100%;table-layout:fixed;border-collapse:separate;border-spacing:8px",
+  day: "padding:8px 2px 10px;border-radius:10px;background:#f6f7fb;text-align:center;vertical-align:top",
   mute: "opacity:.4",
   note: "color:#5c6578",
   card: "margin:0 0 12px;padding:16px 18px;border:1px solid #e8ebf3;border-radius:12px",
@@ -445,7 +460,6 @@ const MAIL_CLASS: Record<string, string> = {
 };
 const MAIL_TAG: Record<string, string> = {
   body: "margin:0;background:#eef0f6;color:#1c2434;font:16px/1.7 -apple-system,BlinkMacSystemFont,'Hiragino Sans','Apple SD Gothic Neo',sans-serif",
-  main: "max-width:720px;margin:28px auto;background:#fff;border:1px solid #e1e4ee;border-radius:16px;overflow:hidden",
   header: "padding:32px 32px 26px;background:linear-gradient(135deg,#5E6AD2,#3f4cb5);color:#fff",
   h1: "margin:0;font-size:28px;line-height:1.25",
   h2: "margin:22px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ebf3;font-size:16px",
@@ -469,12 +483,12 @@ export function weeklyMailHtml(html: string) {
     `<b style="display:block;font-size:28px;line-height:1.1;color:#3f4cb5">$1</b><span style="color:#5c6578;font-size:13px">$2</span>`,
   );
   out = out.replace(
-    /(<div class="day[^"]*"[^>]*>)<span>([^<]*)<\/span><b>([^<]*)<\/b><em>([^<]*)<\/em>/g,
-    `$1<span style="display:block;font-size:11px;color:#5c6578">$2</span><b style="display:block;margin-top:2px;font-size:12px;font-weight:600">$3</b><em style="display:block;margin-top:4px;font-style:normal;font-size:18px;color:#3f4cb5">$4</em>`,
+    /(<td class="day[^"]*"[^>]*>)<span>([^<]*)<\/span><b>([^<]*)<\/b><em>([^<]*)<\/em>/g,
+    `$1<span style="display:block;font-size:11px;color:#5c6578">$2</span><b style="display:block;margin-top:2px;font-size:12px;font-weight:600;white-space:nowrap">$3</b><em style="display:block;margin-top:4px;font-style:normal;font-size:18px;color:#3f4cb5">$4</em>`,
   );
   out = out.replace(/(<p class="meta"[^>]*>)<span>/g, `$1<span style="color:#5E6AD2;font-weight:700">`);
   out = out.replace(/<span>・<\/span>/g, `<span style="color:#5E6AD2;font-weight:700">・</span>`);
-  out = out.replace(/<(body|main|header|h1|h2|h3|section|p)(?![^>]*\bstyle=)/g, (_match, tag: string) => `<${tag} style="${MAIL_TAG[tag]}"`);
+  out = out.replace(/<(body|header|h1|h2|h3|section|p)(?![^>]*\bstyle=)/g, (_match, tag: string) => `<${tag} style="${MAIL_TAG[tag]}"`);
   return out;
 }
 
