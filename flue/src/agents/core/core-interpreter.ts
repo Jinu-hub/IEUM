@@ -24,7 +24,7 @@ import { type AgentPrompt, ThinkingLevel } from "../../prompts.ts";
 // Call 1: turn the day's lines into core items (one per work thread) + overview.
 export const CORE_INTERPRETER_PROMPT: AgentPrompt = {
   agentKey: "core-interpreter",
-  version: "core-interpreter-v1.0",
+  version: "core-interpreter-v1.1",
   model: "openai/gpt-6-sol",
   thinkingLevel: "low",
   instructions: `
@@ -170,7 +170,10 @@ Do not build it by listing item titles.
 Use only information supported by the input. Keep uncertainty the input
 itself states. Never write that something is not written, recorded,
 unknown, or unclear; leave it out. Write human-readable text in the requested
-language and submit the complete structured result.
+language, but keep person names character for character as they appear in the
+input across title, summary, next_step, actors, and overview_candidate; never
+translate, transliterate, or convert them into kanji or another script.
+Submit the complete structured result.
 `,
 };
 
