@@ -341,6 +341,7 @@ export type ReportEntry = {
   tone: Status | null;
   status: string | null;
   summary: string;
+  people: string[];
   links: string[];
   more: number;
   quotes: { author: string; text: string }[];
@@ -385,12 +386,14 @@ function commonStatus(items: CoreItem[]): Status | null {
 
 function entry(core: DailyCoreJson, title: string, summary: string, items: CoreItem[], labels: Labels, quotes: Quote[] = []): ReportEntry {
   const status = commonStatus(items);
+  const people = [...new Set(items.flatMap((item) => payload(item).owners).filter(Boolean))];
   return {
     title,
     icon: status && ICON[status],
     tone: status,
     status: status && labels.status[status],
     summary,
+    people,
     ...links(core, items),
     quotes: quotes.map(({ author, text }) => ({ author, text })),
   };
@@ -509,7 +512,9 @@ function markdown(view: ReportView) {
     lines.push(`## ${md(heading)}${collapsed ? ` (${entries.length})` : ""}`, "");
     for (const e of entries) {
       if (layout === "block") {
-        lines.push(`### ${iconText(e.icon)}${md(e.title)}`, "", withLinks(e), "");
+        lines.push(`### ${iconText(e.icon)}${md(e.title)}`, "");
+        if (e.people.length) lines.push(e.people.map(md).join(", "), "");
+        lines.push(withLinks(e), "");
         if (e.quotes.length) lines.push(...e.quotes.map((q) => `> **${md(q.author)}**: ${md(q.text)}  `), "");
       }
       else if (layout === "list") lines.push(`- ${iconText(e.icon)}**${md(e.title)}** ${withLinks(e)}`);
@@ -648,7 +653,8 @@ function html(view: ReportView) {
       return [
         `<div style="margin:0 0 12px;padding:16px 18px;background:${C.card};border:1px solid ${C.line};border-left:3px solid ${C.accent};border-radius:10px">`,
         ...(status ? [`<div style="margin-bottom:8px">${status}</div>`] : []),
-        `<div style="margin-bottom:6px;font-size:17px;font-weight:bold;letter-spacing:-.01em;line-height:1.5;color:${C.ink}">${esc(e.title)}</div>`,
+        `<div style="margin-bottom:${e.people.length ? 4 : 6}px;font-size:17px;font-weight:bold;letter-spacing:-.01em;line-height:1.5;color:${C.ink}">${esc(e.title)}</div>`,
+        ...(e.people.length ? [`<div style="margin-bottom:8px;font-size:12px;line-height:1.5;color:${C.muted}">${e.people.map(esc).join(" · ")}</div>`] : []),
         `<div style="line-height:1.85;color:${C.body}">${withLinks(e)}</div>`,
         ...e.quotes.map(
           (q) =>
