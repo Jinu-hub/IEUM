@@ -35,7 +35,6 @@ W49_TODO.md의 남은 것을 옮겨 시작. 한 일은 `W50.md`.
 
 경과는 `works/daily-report.md`, `works/weekly-report.md`.
 
-- [ ] GitHub Actions 일간 자동 송신 시크릿 등록(`FLUE_API_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `SLACK_BOT_TOKEN`, `GH_APP_ID`, `GH_APP_SLUG`, `GH_APP_PRIVATE_KEY`) 및 `workflow_dispatch` 1회 동작 확인.
 - [ ] 앱 Vercel 첫 배포(`works/vercel-deploy.md`).
 - [ ] 시크릿 노출 정리: 루트 `.env` 형식 깨진 줄 정리 및 이미 찍힌 토큰 교체 여부 결정(GitHub/Slack 평문 로그는 2026-12-11 제거).
 - [ ] 메일 HTML 실제 클라이언트 확인: Outlook·다크 모드·모바일 폭(일간·주간). 주간 Gmail 테이블 레이아웃은 2026-12-02 반영.
@@ -63,4 +62,4 @@ W49_TODO.md의 남은 것을 옮겨 시작. 한 일은 `W50.md`.
 
 ### W50 완료
 
-- [x] 일별 리포트 GitHub Actions 자동 송신 워크플로(`.github/workflows/daily-report.yml`) 및 러너(`app/features/cron/daily-send.run.ts`) 추가, 평문 토큰 로그(`github/run.ts`, `integration-fetching.ts`) 제거(2026-12-11).
+- [x] 일별 리포트 GitHub Actions 자동 송신 워크플로(`.github/workflows/daily-report.yml`, 화~토 08:30 JST) 및 러너(`app/features/cron/daily-send.run.ts`) 추가, 시크릿 등록·`workflow_dispatch` 발송 확인, 평문 토큰 로그 제거(2026-12-11).
