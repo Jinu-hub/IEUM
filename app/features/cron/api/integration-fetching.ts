@@ -61,7 +61,7 @@ export async function fetchSlackData(
 
   logger.info('[slack]');
   logger.info(` credentialRef: ${credentialRef}`);
-  logger.info(` token: ${slackToken}`);
+  logger.info(` token: ${slackToken ? "set" : "missing"}`);
   logger.info(` channels: ${slackChannels}`);
 
   try {

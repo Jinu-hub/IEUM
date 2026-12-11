@@ -61,7 +61,7 @@ async function callFlue<T>(path: string, body: unknown): Promise<T> {
 }
 
 function saveRun(core: CoreResult, report: ReportResult) {
-  if (!SAVE_FLUE_RUNS || !import.meta.env.DEV) return;
+  if (!SAVE_FLUE_RUNS || !import.meta.env?.DEV) return;
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date()).replaceAll("-", "");
   const root = join(process.cwd(), "works/out/flue-runs", day);
   mkdirSync(root, { recursive: true });

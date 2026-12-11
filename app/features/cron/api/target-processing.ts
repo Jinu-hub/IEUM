@@ -12,7 +12,7 @@ import { sendMails } from "~/features/cron/api/send-mails";
 import { saveDailyCoreCollection } from "~/features/daily-core/collect";
 import { getDailyCoreData } from "~/features/daily-core/db/queries";
 import { generateDailyReport } from "~/features/daily-core/flue";
-import { fetchDaysFor } from "~/features/daily-core/normalize";
+import { fetchDaysFor, yesterdayInTimezone } from "~/features/daily-core/normalize";
 import { getUserSubscriptionPlanType } from "~/features/settings/db/queries";
 import { getWorkspaceOwnerUserId } from "~/features/users/queries";
 import { collectTargetSources } from "./collect-sources";
@@ -20,9 +20,6 @@ import { checkEmailLimit } from "./limit-checking";
 import { recordRuns } from "./run-record";
 import { sendSlackNotification } from "./send_notifications";
 import type { FetchedData, Target } from "./types";
-
-// Temporary fixed date for works/daily-core-e2e.md. Remove after the E2E run.
-const DAILY_CORE_TEST_DATE = "2026-12-03";
 
 /**
  * 날짜 범위 생성 (Daily Core 날짜 하루). period_key는 UTC 날짜로 만들어지므로 UTC 자정으로 둔다.
@@ -103,9 +100,13 @@ async function closeRun(runMapping: RunIds, status: 'failed' | 'canceled', error
  * log line only, and the run row is made after them. A manual send passes the run it already made, so
  * those skips close it as canceled. Skips found while collecting close as canceled; errors as failed.
  */
-export async function processTarget(target: Target, given?: RunIds): Promise<void> {
+export async function processTarget(target: Target, given?: RunIds, coreDate?: string): Promise<void> {
+  const targetDate = coreDate ?? yesterdayInTimezone(target.timezone ?? "UTC");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+    throw new Error(`Invalid coreDate (expected YYYY-MM-DD): ${targetDate}`);
+  }
   logger.info('--------------------------------');
-  logger.info(`--- target: ${target.display_name} ---`);
+  logger.info(`--- target: ${target.display_name} (${targetDate}) ---`);
   logger.info('--------------------------------');
   let runMapping = given;
   const skip = async (reason: string) => {
@@ -132,9 +133,9 @@ export async function processTarget(target: Target, given?: RunIds): Promise<voi
     // sendMails claims the day again in the DB for runs that race past this check.
     const forced = process.env.DAILY_MAIL_FORCE === "1";
     if (recordRuns() && !forced) {
-      const existing = await getDailyCoreData(adminClient, { targetId: target.target_id, coreDate: DAILY_CORE_TEST_DATE });
+      const existing = await getDailyCoreData(adminClient, { targetId: target.target_id, coreDate: targetDate });
       const sent = existing && (await getSentDailyEdition(adminClient, { dailyCoreId: existing.daily_core_id }));
-      if (sent) return await skip(`Daily mail for ${DAILY_CORE_TEST_DATE} already ${sent.status} (edition ${sent.edition_id})`);
+      if (sent) return await skip(`Daily mail for ${targetDate} already ${sent.status} (edition ${sent.edition_id})`);
     }
 
     runMapping ??= await openRun(target);
@@ -154,18 +155,18 @@ export async function processTarget(target: Target, given?: RunIds): Promise<voi
       });
     }
 
-    const fetchDays = fetchDaysFor(DAILY_CORE_TEST_DATE, target.timezone ?? "UTC");
+    const fetchDays = fetchDaysFor(targetDate, target.timezone ?? "UTC");
     const collected = await collectTargetSources(target, fetchDays);
     if ("skip" in collected) return await skip(collected.skip);
     const { fetchedData, integrationsInfo, matchedSources } = collected;
 
-    const dailyCore = await saveDailyCoreCollection(target, collected, DAILY_CORE_TEST_DATE);
+    const dailyCore = await saveDailyCoreCollection(target, collected, targetDate);
     await noteRun(
       target, runMapping, 'info', 'daily_core_collected',
-      `Daily core collected: ${dailyCore.dailyCoreId} (${DAILY_CORE_TEST_DATE}, ${dailyCore.itemCount} items, ${dailyCore.sourceDataIds.length} sources)`
+      `Daily core collected: ${dailyCore.dailyCoreId} (${targetDate}, ${dailyCore.itemCount} items, ${dailyCore.sourceDataIds.length} sources)`
     );
 
-    const dateRange = createDateRange(DAILY_CORE_TEST_DATE);
+    const dateRange = createDateRange(targetDate);
     const input = createContentsInput(target, runMapping, fetchedData, dateRange, runStartedAt);
 
     // Core → Report (Flue Worker). A failure throws, so no mail goes out and the run closes as an error.

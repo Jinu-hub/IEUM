@@ -19,6 +19,11 @@ export function resolveDailyWindow(coreDate: string, timezone: string) {
   };
 }
 
+/** Yesterday's local `YYYY-MM-DD` in `timezone`. */
+export function yesterdayInTimezone(timezone: string, now = Date.now()) {
+  return dayjs(now).tz(timezone).subtract(1, "day").format("YYYY-MM-DD");
+}
+
 /** Existing fetchers look back N days from now; this N reaches the window start. */
 export function fetchDaysFor(coreDate: string, timezone: string, now = Date.now()) {
   const { windowStartAt } = resolveDailyWindow(coreDate, timezone);

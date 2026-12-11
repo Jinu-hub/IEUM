@@ -18,7 +18,7 @@ export async function runGithubFetch(overrides?: {
   let octokit: any = null;
   let useRestApi = false;
   if (overrides?.token && overrides.token !== '' && cfg.token) {
-    console.log('createOctokit with token', cfg.token);
+    console.log('createOctokit with token');
     octokit = createOctokit(cfg.token);
     useRestApi = false; // tokenの場合は元のAPIを使用
   } else if (cfg.installationId) {

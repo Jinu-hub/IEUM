@@ -1,6 +1,6 @@
 // npx tsx app/features/daily-core/normalize.check.ts
 import assert from "node:assert/strict";
-import { fetchDaysFor, keepInWindow, missingThreadParents, normalizeSlackMessages, resolveDailyWindow } from "./normalize";
+import { fetchDaysFor, keepInWindow, missingThreadParents, normalizeSlackMessages, resolveDailyWindow, yesterdayInTimezone } from "./normalize";
 
 assert.deepEqual(resolveDailyWindow("2026-08-17", "Asia/Tokyo"), {
   windowStartAt: "2026-08-16T15:00:00.000Z",
@@ -18,6 +18,12 @@ assert.deepEqual(resolveDailyWindow("2026-03-08", "America/New_York"), {
 
 assert.equal(fetchDaysFor("2026-10-09", "Asia/Seoul", Date.parse("2026-10-09T12:58:00Z")), 1);
 assert.equal(fetchDaysFor("2026-10-09", "Asia/Seoul", Date.parse("2026-10-10T01:00:00Z")), 2);
+
+// Tue 00:00 UTC = Tue 09:00 JST -> Mon; DST spring-forward boundary in New York.
+assert.equal(yesterdayInTimezone("Asia/Tokyo", Date.parse("2026-12-15T00:00:00Z")), "2026-12-14");
+assert.equal(yesterdayInTimezone("Asia/Tokyo", Date.parse("2026-12-14T14:59:59Z")), "2026-12-13");
+assert.equal(yesterdayInTimezone("Asia/Tokyo", Date.parse("2026-12-14T15:00:00Z")), "2026-12-14");
+assert.equal(yesterdayInTimezone("America/New_York", Date.parse("2026-03-09T14:00:00Z")), "2026-03-08");
 
 const ts = (iso: string) => String(Date.parse(iso) / 1000);
 const items = normalizeSlackMessages("#dev", "C1", [

@@ -1,0 +1,53 @@
+name: Daily Report Auto Send
+
+on:
+  schedule:
+    # Tue-Sat 00:00 UTC = Tue-Sat 09:00 JST (sends Mon-Fri yesterday's activity)
+    - cron: "0 0 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      core_date:
+        description: "Target date (YYYY-MM-DD, blank = yesterday in target timezone)"
+        required: false
+        type: string
+      target_id:
+        description: "Single target UUID (blank = all active targets)"
+        required: false
+        type: string
+      force:
+        description: "Resend even if already sent for that day (DAILY_MAIL_FORCE=1)"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: daily-report
+  cancel-in-progress: false
+
+jobs:
+  send-daily-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run daily report pipeline
+        run: node --import tsx app/features/cron/daily-send.run.ts
+        env:
+          FLUE_BASE_URL: https://ieum-flue.jinu30dev.workers.dev
+          FLUE_API_TOKEN: ${{ secrets.FLUE_API_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_NOTIFY: "0"
+          GITHUB_APP_ID: ${{ secrets.GITHUB_APP_ID }}
+          GITHUB_APP_SLUG: ${{ secrets.GITHUB_APP_SLUG }}
+          GITHUB_APP_PRIVATE_KEY: ${{ secrets.GITHUB_APP_PRIVATE_KEY }}
+          DAILY_CORE_DATE: ${{ inputs.core_date }}
+          DAILY_CORE_TARGET_ID: ${{ inputs.target_id }}
+          DAILY_MAIL_FORCE: ${{ inputs.force && '1' || '' }}
