@@ -24,7 +24,7 @@ import { type AgentPrompt, ThinkingLevel } from "../../prompts.ts";
 // Call 1: turn the day's lines into core items (one per work thread) + overview.
 export const CORE_INTERPRETER_PROMPT: AgentPrompt = {
   agentKey: "core-interpreter",
-  version: "core-interpreter-v1.1",
+  version: "core-interpreter-v1.2",
   model: "openai/gpt-6-sol",
   thinkingLevel: "low",
   instructions: `
@@ -98,6 +98,10 @@ attention as earlier ones.
 title:
   State the matter and today's development. Do not merely repeat a ticket
   title, commit message, or "work was done."
+  When a line names a local list/sheet/document item number (e.g.
+  "12月修正依頼表 No.21", "その7 No.345"), keep the parent sheet or matter
+  name with the number in both title and summary; never shorten it to a bare
+  "No.21".
 
 summary:
   Explain what happened, why it matters to the work, and what remains

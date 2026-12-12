@@ -11,7 +11,7 @@ W49_TODO.md의 남은 것을 옮겨 시작. 한 일은 `W50.md`.
 ### 1-4. 프롬프트 DB 연결 확인
 
 - [ ] **테스트 끝나면 반드시 원복**: `flue/.dev.vars`의 `PROMPTS_SUPABASE_URL` / `KEY` 주석 해제 + 로컬 Worker 재시작. 원복 전에 최종 지시문을 DB에 새 버전으로 넣을지 정함.
-- [ ] 프롬프트 DB 데이터 넣기: `services` ieum, 9개 agent 전체(`signal-extractor`, `core-*`, `daily-report-*`, `weekly-*`), 코드 기본값 기준(`core-interpreter`는 `v1.1`, 나머지 `v1.0`), `prompt_releases` default. 레거시 `signalsMode: "signals"` 비교를 쓸 때만 `core-interpreter`의 `RAW_INPUT` 문단이 코드와 일치해야 함.
+- [ ] 프롬프트 DB 데이터 넣기: `services` ieum, 9개 agent 전체(`signal-extractor`, `core-*`, `daily-report-*`, `weekly-*`), 최신 코드 기본값 기준(`core-interpreter` `v1.2`, `core-structurer`·`daily-report-writer`·`daily-report-finalizer` `v1.1`, 나머지 `v1.0`), `prompt_releases` default. 레거시 `signalsMode: "signals"` 비교를 쓸 때만 `core-interpreter`의 `RAW_INPUT` 문단이 코드와 일치해야 함.
 - [ ] 로컬에서 `/core/generate`, `/report/generate`, `/weekly/*`로 `prompt_version` 확인 후 배포(`wrangler secret put`).
 
 ### 3-3. 품질 개선

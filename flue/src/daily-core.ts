@@ -72,7 +72,7 @@ export const plainSlackText = (text: string) =>
   unescapeSlack(text)
     .replace(/~[^~\n]+~/g, "")
     .replace(/:[a-z0-9_+-]+:/g, "")
-    .replace(/\S*\b[\w-]+(\.[\w-]+)+\/\S*/g, "")
+    .replace(/\b(?:https?:\/\/|[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\/)\S*/gi, "")
     .replace(/\s+/g, " ")
     .trim();
 

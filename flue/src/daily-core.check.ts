@@ -534,6 +534,8 @@ assert.equal(
   "thanks my desk see ok",
 );
 assert.equal(plainSlackText("v5.3.10 at 10:15 ok"), "v5.3.10 at 10:15 ok");
+assert.equal(plainSlackText("12月修正依頼表 No.21/36/37/39 を確認"), "12月修正依頼表 No.21/36/37/39 を確認");
+assert.equal(plainSlackText("see https://example.com/a/b ok"), "see ok");
 assert.equal(plainSlackText("&gt; when? a -&gt; b &amp;lt;"), "> when? a -> b &lt;");
 assert.deepEqual(
   ["Jinu Son daily work", "Aki daily work", "#12 fix"].map(

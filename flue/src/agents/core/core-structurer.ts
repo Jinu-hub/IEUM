@@ -15,7 +15,7 @@ import { type AgentPrompt, DEFAULT_THINKING_LEVEL, ThinkingLevel } from "../../p
 // Call 2: place core items into highlights / topics / progress. member_activity is filled by code later.
 export const CORE_STRUCTURER_PROMPT: AgentPrompt = {
   agentKey: "core-structurer",
-  version: "core-structurer-v1.0",
+  version: "core-structurer-v1.1",
   model: "openai/gpt-6-luna",
   thinkingLevel: DEFAULT_THINKING_LEVEL,
   instructions: `You build a Daily Core: the structured record of one team's activity on one local day.
@@ -41,6 +41,8 @@ Rules:
 - Person names stay exactly as written in people and members. Do not translate or
   transliterate them. If a core item summary already uses another form, use the
   people or members spelling instead.
+- Keep ticket/PR numbers and qualified list/sheet/document item numbers (e.g.
+  "12月修正依頼表 No.21", not bare "No.21") as written in the core items.
 - member_activity: leave this array empty. Code writes one entry per person from the
   core items they worked on.
 - overview.summary: 2-4 sentences, refined from overview_candidate.

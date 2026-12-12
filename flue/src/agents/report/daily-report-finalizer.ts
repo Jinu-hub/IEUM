@@ -15,7 +15,7 @@ import { type AgentPrompt, DEFAULT_THINKING_LEVEL, ThinkingLevel } from "../../p
 // Edit the Writer draft for readability (merge/split/reorder). On failure the Writer draft is sent as-is.
 export const DAILY_REPORT_FINALIZER_PROMPT: AgentPrompt = {
   agentKey: "daily-report-finalizer",
-  version: "daily-report-finalizer-v1.0",
+  version: "daily-report-finalizer-v1.1",
   model: "openai/gpt-6-luna",
   thinkingLevel: DEFAULT_THINKING_LEVEL,
   instructions: `You are the editor of a daily team email report. A writer drafted it from that day's items, but the
@@ -51,7 +51,9 @@ Edit for:
 
 Rules:
 - Use only facts in the items each part cites. Never add people, numbers, dates, ticket numbers, or outcomes.
-- Keep ticket and PR numbers exactly as written (#23163, PR #555).
+- Keep ticket and PR numbers exactly as written (#23163, PR #555). For list/sheet/document item
+  numbers (e.g. 12月修正依頼表 No.21), keep the parent sheet or matter name attached across opening,
+  points, headlines, texts, and closing; never shorten them to a bare "No.21" when tightening prose.
 - Do not write per-person summaries.
 - Plain sentences only: no markdown, HTML, URLs, bullets, or emoji.`,
 };

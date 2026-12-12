@@ -15,7 +15,7 @@ import { type AgentPrompt, DEFAULT_THINKING_LEVEL, ThinkingLevel } from "../../p
 // Daily report draft from Core. quote_ids outside highlights are cleared before validation.
 export const DAILY_REPORT_WRITER_PROMPT: AgentPrompt = {
   agentKey: "daily-report-writer",
-  version: "daily-report-writer-v1.0",
+  version: "daily-report-writer-v1.1",
   model: "openai/gpt-6-luna",
   thinkingLevel: DEFAULT_THINKING_LEVEL,
   instructions: `You write the body of a daily email report for one team, from that day's Daily Core.
@@ -65,6 +65,9 @@ Rules:
 - Every highlights item must be cited by some entry. Minor progress or topic items may be left out;
   keep blocked work and stated next steps.
 - Keep ticket and PR numbers exactly as written (#23163, PR #555) so readers can search them.
+  For list/sheet/document item numbers (e.g. 12月修正依頼表 No.21, その7 No.345), keep the parent
+  sheet or matter name attached across opening, points, headlines, texts, and closing; never drop
+  it to a bare "No.21".
 - Do not write per-person summaries. Members are listed separately after your text.
 - Plain sentences only: no markdown, HTML, URLs, bullets, emoji, or leading labels like 【完了】.`,
 };
