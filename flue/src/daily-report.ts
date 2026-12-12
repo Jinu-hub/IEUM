@@ -517,7 +517,10 @@ function markdown(view: ReportView) {
         lines.push(withLinks(e), "");
         if (e.quotes.length) lines.push(...e.quotes.map((q) => `> **${md(q.author)}**: ${md(q.text)}  `), "");
       }
-      else if (layout === "list") lines.push(`- ${iconText(e.icon)}**${md(e.title)}** ${withLinks(e)}`);
+      else if (layout === "list") {
+        const who = !collapsed && e.people.length ? ` (${e.people.map(md).join(", ")})` : "";
+        lines.push(`- ${iconText(e.icon)}**${md(e.title)}**${who} ${withLinks(e)}`);
+      }
       else lines.push(`- **${md(e.title)}**${e.status ? ` (${e.status})` : ""}`, `  ${withLinks(e)}`);
     }
     if (layout !== "block") lines.push("");
@@ -647,7 +650,7 @@ function html(view: ReportView) {
     );
   }
   // rule: inside a card the divider goes on top, so the last entry does not double the card's border.
-  const entryHtml = (e: ReportEntry, layout: ReportSection["layout"], rule: "top" | "bottom" = "bottom") => {
+  const entryHtml = (e: ReportEntry, layout: ReportSection["layout"], rule: "top" | "bottom" = "bottom", showPeople = true) => {
     if (layout === "block") {
       const status = badge(e.tone, e.status);
       return [
@@ -663,10 +666,12 @@ function html(view: ReportView) {
         `</div>`,
       ].join("");
     }
+    const who = showPeople && layout === "list" && e.people.length > 0;
     return [
       `<div style="padding:12px 0;border-${rule}:1px dashed ${C.dash}">`,
       `<div style="font-weight:bold;line-height:1.6;color:${C.ink}">${badge(e.tone, e.status)}${esc(e.title)}</div>`,
-      `<div style="margin-top:2px;line-height:1.8;color:${C.body}">${withLinks(e)}</div>`,
+      ...(who ? [`<div style="margin-top:2px;font-size:12px;line-height:1.5;color:${C.muted}">${e.people.map(esc).join(" · ")}</div>`] : []),
+      `<div style="margin-top:${who ? 4 : 2}px;line-height:1.8;color:${C.body}">${withLinks(e)}</div>`,
       `</div>`,
     ].join("");
   };
@@ -692,7 +697,7 @@ function html(view: ReportView) {
         line ? `<div style="margin:6px 0 0 30px;font-size:12px;line-height:1.6;color:${C.muted}">${line}</div>` : "",
         `</summary>`,
         `<div style="margin-top:14px">`,
-        ...entries.map((e) => entryHtml(e, layout, "top")),
+        ...entries.map((e) => entryHtml(e, layout, "top", false)),
         `</div></details></div>`,
       );
       return;

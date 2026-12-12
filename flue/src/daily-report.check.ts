@@ -372,7 +372,7 @@ assert.match(
   /## 👋 今日の概要\n\nOpening\.\n\n\*\*今日の要点\*\*\n- ✅ Point 1\n\n## 📊 今日の活動指標\n\n\| 指標 \| 件数 \|/,
 );
 assert.match(storyReport.markdown, /\n## ✨ 注目の動き\n\n### ✅ Head 1\n\nPara \\<b\\> \[1\]/);
-// Highlight owners render right under the title, deduplicated across merged items (weekly-style).
+// Highlight & main list owners render under the title, deduplicated across merged items; collapsed others omit them.
 const withOwners = {
   ...withTicket,
   highlights: [
@@ -380,11 +380,21 @@ const withOwners = {
     { ...withTicket.highlights[1], payload: { owners: ["Aki", "Zed"] } }, // High -> H1
     withTicket.highlights[2], // Mid -> H2 (no owners)
   ],
+  topics: [
+    { ...withTicket.topics[0], payload: { owners: ["Yoko", "Manseon"] } }, // main topic -> T1
+    { ...withTicket.topics[1], payload: { owners: ["HiddenOwner"] } }, // minor topic -> collapsed others
+  ],
 } as DailyCoreJson;
-const ownedReport = renderDailyReport(withOwners, draft([["highlights", ["H1", "H3"]], ["highlights", ["H2"]]], "Para", "Next."));
+const ownedReport = renderDailyReport(
+  withOwners,
+  draft([["highlights", ["H1", "H3"]], ["highlights", ["H2"]], ["topics", ["T1"]]], "Para", "Next."),
+);
 assert.match(ownedReport.markdown, /\n## ✨ 注目の動き\n\n### Head 1\n\nAki, Zed, Mina\n\nPara/);
 assert.match(ownedReport.markdown, /\n### Head 2\n\nPara/);
+assert.match(ownedReport.markdown, /\n## 🤝 議論と調整\n\n- \*\*Head 3\*\* \(Yoko, Manseon\) Para/);
 assert.ok(ownedReport.html.includes(">Aki · Zed · Mina</div>"));
+assert.ok(ownedReport.html.includes(">Yoko · Manseon</div>"));
+assert.ok(!ownedReport.markdown.includes("HiddenOwner") && !ownedReport.html.includes("HiddenOwner"));
 assert.match(storyReport.markdown, /\n## 🎯 次のフォーカス\n\nNext\.\n\n## 🗂️ その他の動き \(2\)\n[\s\S]*\n## 🧑‍💻 メンバー別の動き \(2\)\n\n- \*\*Zed\*\*/);
 assert.ok(storyReport.html.indexOf("次のフォーカス") < storyReport.html.indexOf("<details")); // folded others sit under the closing
 assert.ok(storyReport.html.includes(">Zed, Aki</div>")); // members card previews names while folded

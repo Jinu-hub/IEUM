@@ -41,7 +41,7 @@ Edit for:
   (in Japanese, e.g. 〜が共有されました, 〜も行われています, 〜として進めました) when the content itself can be stated.
 - No repetition: an entry text adds to its headline instead of repeating it. Points do not copy headlines word for word.
 - Concrete points: each point names the ticket or the outcome. Avoid vague phrases like "work progressed".
-- Closing: the open items and next steps, as a short forward-looking sentence or two.
+- Closing: the open items and next steps, as a short forward-looking sentence or two, keeping stated owners and dates when present.
 - Status icons are added by code next to headlines and points. Never write status labels or brackets
   such as 【進行中】, (完了), [Done], "in progress:". Wording should still fit the item status: for in_progress,
   say what is done and what continues.
