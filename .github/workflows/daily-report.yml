@@ -2,8 +2,9 @@ name: Daily Report Auto Send
 
 on:
   schedule:
-    # Mon-Fri 23:30 UTC = Tue-Sat 08:30 JST (sends Mon-Fri yesterday's activity)
-    - cron: "30 23 * * 1-5"
+    # Mon-Fri 23:13 & 23:43 UTC = Tue-Sat 08:13 & 08:43 JST (off-peak + backup; DB guard skips if already sent)
+    - cron: "13 23 * * 1-5"
+    - cron: "43 23 * * 1-5"
   workflow_dispatch:
     inputs:
       core_date:
