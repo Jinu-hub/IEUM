@@ -57,6 +57,7 @@ import { promptData, type PromptEnv, resolvePrompts } from "./prompts.ts";
 import { loadWeeklyInput } from "./weekly-input.ts";
 import { weeklyWriterInput, type WeeklyDraft } from "./weekly-writer.ts";
 import { mergeInput, mergeItems, type MergeGroups } from "./weekly-merge.ts";
+import { renderWeeklyReport, weeklyMailHtml, weeklyReportInsert } from "./weekly-report.ts";
 import { topicItems, topicsInput, type WeeklyTopics as TopicsDraft } from "./weekly-topics.ts";
 import { indexTagging, taggerInput, type Tagging } from "./tagging.ts";
 import { DEFAULT_TAXONOMY_VERSION } from "./taxonomy.ts";
@@ -883,6 +884,104 @@ app.post("/weekly/topics", async (c) => {
       usage: call.usage,
       rejections: call.metrics.rejections,
       categories: call.output.categories,
+    });
+  } catch (error) {
+    const message = (error instanceof Error ? error.message : String(error)).slice(0, 2000);
+    return c.json({ status: "failed", error: message }, 500);
+  }
+});
+
+// Merge + topics in parallel, then writer, render, and save one succeeded weekly_reports row.
+// Body: { targetId, from, to, model? }. Returns { empty: true } without model calls when the week has no highlights.
+app.post("/weekly/generate", async (c) => {
+  const { targetId, from, to, model } = await c.req.json<{ targetId?: string; from?: string; to?: string; model?: string }>();
+  if (!isUuid(targetId)) return c.json({ error: "targetId must be a uuid" }, 400);
+  if (!from || !to || !/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
+    return c.json({ error: "from and to must be YYYY-MM-DD with from <= to" }, 400);
+  }
+  const db = supabase(c.env);
+  if (!db) return c.text("Supabase secrets are not set", 500);
+  const [target] = await db<{ workspace_id: string }>(`targets?target_id=eq.${targetId}&select=workspace_id`);
+  if (!target) return c.json({ error: "target not found" }, 404);
+
+  const week = await loadWeeklyInput(db, targetId, from, to);
+  const items = mergeItems(week);
+  if (!items.length) return c.json({ status: "succeeded", empty: true, targetId, from, to });
+
+  const startedAt = new Date();
+  const conversations: string[] = [];
+  const [mergePrompt, writerPrompt, topicsPrompt] = await resolvePrompts(c.env, [
+    WEEKLY_MERGE_PROMPT,
+    WEEKLY_WRITER_PROMPT,
+    WEEKLY_TOPICS_PROMPT,
+  ]);
+  const mergeData = promptData(mergePrompt, model);
+  const writerData = promptData(writerPrompt, model);
+  const topicsData = promptData(topicsPrompt, model);
+
+  try {
+    const topicsList = topicItems(week);
+    const [mergeCall, topicsCall] = await Promise.all([
+      runAgent<MergeGroups>(WeeklyMerge, "groups", mergeInput(week), { ids: items.map((item) => item.id), ...mergeData }, conversations),
+      topicsList.length
+        ? runAgent<TopicsDraft>(WeeklyTopics, "topics", topicsInput(week), { items: topicsList, ...topicsData }, conversations)
+        : Promise.resolve(null),
+    ]);
+    const groups = mergeCall.output.groups.map((group) => ({ ids: group.ids }));
+    if (!groups.length) throw new Error("weekly merge returned no groups");
+    const writerCall = await runAgent<WeeklyDraft>(
+      WeeklyWriter,
+      "report",
+      weeklyWriterInput(week, groups),
+      { week, groups, ...writerData },
+      conversations,
+    );
+
+    const categories = topicsCall?.output.categories ?? [];
+    const rendered = renderWeeklyReport(week, groups, writerCall.output, categories);
+    const mailHtml = weeklyMailHtml(rendered.html);
+    // ponytail: report_no is max + 1 without a lock; a concurrent request fails on the unique index.
+    const [last] = await db<{ report_no: number }>(
+      `weekly_reports?target_id=eq.${targetId}&week_from=eq.${from}&week_to=eq.${to}&select=report_no&order=report_no.desc&limit=1`,
+    );
+    const finishedAt = new Date();
+    const elapsedMs = finishedAt.getTime() - startedAt.getTime();
+    const record = weeklyReportInsert({
+      workspaceId: target.workspace_id,
+      week,
+      reportNo: (last?.report_no ?? 0) + 1,
+      rendered,
+      groups,
+      prose: writerCall.output,
+      categories,
+      promptVersions: [mergePrompt.version, writerPrompt.version, ...(topicsCall ? [topicsPrompt.version] : [])],
+      models: [mergeData.model, writerData.model, ...(topicsCall ? [topicsData.model] : [])],
+      usage: { merge: mergeCall.usage, writer: writerCall.usage, ...(topicsCall && { topics: topicsCall.usage }) },
+      elapsedMs,
+      startedAt: startedAt.toISOString(),
+      finishedAt: finishedAt.toISOString(),
+    });
+    const [report] = await db<{ report_id: string; report_no: number }>("weekly_reports", {
+      method: "POST",
+      body: { ...record, agent_conversation_id: conversations[0] ?? null },
+    });
+    const usage = sumUsage(sumUsage(mergeCall.usage, writerCall.usage), topicsCall?.usage);
+    return c.json({
+      status: "succeeded",
+      empty: false,
+      reportId: report.report_id,
+      reportNo: report.report_no,
+      from,
+      to,
+      subject: record.subject,
+      markdown: rendered.markdown,
+      html: rendered.html,
+      mailHtml,
+      elapsedMs,
+      usage,
+      groups: groups.length,
+      entries: writerCall.output.entries.length,
+      categories: categories.map((entry) => ({ key: entry.key, ids: entry.ids.length })),
     });
   } catch (error) {
     const message = (error instanceof Error ? error.message : String(error)).slice(0, 2000);

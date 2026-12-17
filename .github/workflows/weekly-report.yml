@@ -1,0 +1,54 @@
+name: Weekly Report Auto Send
+
+on:
+  schedule:
+    # Sun 23:13 & 23:43 UTC = Mon 08:13 & 08:43 JST (sends previous Mon-Sun; DB guard skips if already sent)
+    - cron: "13 23 * * 0"
+    - cron: "43 23 * * 0"
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "Week start YYYY-MM-DD (blank = last week's Monday in target timezone)"
+        required: false
+        type: string
+      to:
+        description: "Week end YYYY-MM-DD (blank = last week's Sunday in target timezone)"
+        required: false
+        type: string
+      target_id:
+        description: "Single target UUID (blank = all active targets)"
+        required: false
+        type: string
+      force:
+        description: "Resend even if already sent for that week (WEEKLY_MAIL_FORCE=1)"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: weekly-report
+  cancel-in-progress: false
+
+jobs:
+  send-weekly-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run weekly report pipeline
+        run: node --import tsx app/features/cron/weekly-send.run.ts
+        env:
+          FLUE_BASE_URL: https://ieum-flue.jinu30dev.workers.dev
+          FLUE_API_TOKEN: ${{ secrets.FLUE_API_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          WEEKLY_FROM: ${{ inputs.from }}
+          WEEKLY_TO: ${{ inputs.to }}
+          WEEKLY_TARGET_ID: ${{ inputs.target_id }}
+          WEEKLY_MAIL_FORCE: ${{ inputs.force && '1' || '' }}

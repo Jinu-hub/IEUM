@@ -224,6 +224,39 @@ export const claimDailyEdition = async (client: SupabaseClient<Database>,
     return data;
 }
 
+/**
+ * Inserts a `sending` weekly edition before the provider call. Returns null when this target + period_key
+ * already has a sending / delivered / partial edition (unique index `uq_editions_weekly_target_sent`).
+ */
+export const claimWeeklyEdition = async (client: SupabaseClient<Database>,
+    { workspaceId, targetId, subject, htmlBody, textBody, statsJson, periodKey, weeklyReportId, forced }:
+    { workspaceId: string, targetId: string, subject: string, htmlBody: string, textBody: string
+        , statsJson: any, periodKey: string, weeklyReportId: string, forced: boolean }) => {
+    const { data, error } = await client
+        .from('newsletter_editions')
+        .insert({
+            workspace_id: workspaceId,
+            target_id: targetId,
+            subject,
+            html_body: htmlBody,
+            text_body: textBody,
+            stats_json: statsJson,
+            status: 'sending',
+            period: 'weekly',
+            period_key: periodKey,
+            weekly_report_id: weeklyReportId,
+            forced,
+        })
+        .select('edition_id')
+        .single();
+    if (error?.code === '23505') return null;
+    if (error) {
+        console.error('claimWeeklyEdition error', error);
+        throw error;
+    }
+    return data;
+}
+
 export const finishEdition = async (client: SupabaseClient<Database>,
     { editionId, status, providerMessageId, failureReason, sentAt }:
     { editionId: string, status: Database["public"]["Enums"]["mail_status"], providerMessageId: string

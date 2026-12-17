@@ -1,6 +1,6 @@
 // npx tsx app/features/daily-core/normalize.check.ts
 import assert from "node:assert/strict";
-import { fetchDaysFor, keepInWindow, missingThreadParents, normalizeSlackMessages, resolveDailyWindow, yesterdayInTimezone } from "./normalize";
+import { fetchDaysFor, keepInWindow, lastWeekInTimezone, missingThreadParents, normalizeSlackMessages, resolveDailyWindow, yesterdayInTimezone } from "./normalize";
 
 assert.deepEqual(resolveDailyWindow("2026-08-17", "Asia/Tokyo"), {
   windowStartAt: "2026-08-16T15:00:00.000Z",
@@ -24,6 +24,12 @@ assert.equal(yesterdayInTimezone("Asia/Tokyo", Date.parse("2026-12-15T00:00:00Z"
 assert.equal(yesterdayInTimezone("Asia/Tokyo", Date.parse("2026-12-14T14:59:59Z")), "2026-12-13");
 assert.equal(yesterdayInTimezone("Asia/Tokyo", Date.parse("2026-12-14T15:00:00Z")), "2026-12-14");
 assert.equal(yesterdayInTimezone("America/New_York", Date.parse("2026-03-09T14:00:00Z")), "2026-03-08");
+
+// Sun 23:13 UTC = Mon 08:13 JST -> previous Mon..Sun; year boundary.
+assert.deepEqual(lastWeekInTimezone("Asia/Tokyo", Date.parse("2026-12-20T23:13:00Z")), { from: "2026-12-14", to: "2026-12-20" });
+assert.deepEqual(lastWeekInTimezone("UTC", Date.parse("2026-12-20T23:13:00Z")), { from: "2026-12-07", to: "2026-12-13" });
+assert.deepEqual(lastWeekInTimezone("Asia/Tokyo", Date.parse("2026-12-17T07:00:00Z")), { from: "2026-12-07", to: "2026-12-13" });
+assert.deepEqual(lastWeekInTimezone("Asia/Tokyo", Date.parse("2027-01-03T23:13:00Z")), { from: "2026-12-28", to: "2027-01-03" });
 
 const ts = (iso: string) => String(Date.parse(iso) / 1000);
 const items = normalizeSlackMessages("#dev", "C1", [

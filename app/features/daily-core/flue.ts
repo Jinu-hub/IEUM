@@ -119,3 +119,28 @@ export async function generateDailyReport(dailyCoreId: string) {
     cost: (core.usage.cost?.total ?? 0) + (report.usage?.cost?.total ?? 0),
   };
 }
+
+export type WeeklyReportResult =
+  | { status: "succeeded"; empty: true; targetId: string; from: string; to: string }
+  | {
+      status: "succeeded";
+      empty: false;
+      reportId: string;
+      reportNo: number;
+      from: string;
+      to: string;
+      subject: string;
+      markdown: string;
+      html: string;
+      mailHtml: string;
+      elapsedMs: number;
+      usage?: Usage;
+      groups: number;
+      entries: number;
+      categories: { key: string; ids: number }[];
+    };
+
+/** Generates and saves a Weekly Report from the saved Daily Cores in [from, to]. */
+export function generateWeeklyReport(targetId: string, from: string, to: string) {
+  return callFlue<WeeklyReportResult>("/weekly/generate", { targetId, from, to });
+}

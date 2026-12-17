@@ -213,6 +213,28 @@ export async function getSentDailyEdition(
   return data;
 }
 
+/** The edition that counts as this target's weekly mail (same condition as `uq_editions_weekly_target_sent`). */
+export async function getSentWeeklyEdition(
+  client: SupabaseClient<Database>,
+  { targetId, periodKey }: { targetId: string; periodKey: string },
+) {
+  const { data, error } = await client
+    .from('newsletter_editions')
+    .select('edition_id, status, sent_at')
+    .eq('target_id', targetId)
+    .eq('period', 'weekly')
+    .eq('period_key', periodKey)
+    .in('status', ['sending', 'delivered', 'partial'])
+    .eq('forced', false)
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.log('getSentWeeklyEdition error', error);
+    throw error;
+  }
+  return data;
+}
+
 /**
  * periodKeyが既に存在する場合、ユニークな番号を付けた新しいkeyを返します
  * 例: "2025-W47" が存在する場合 "2025-W47_1" を返す

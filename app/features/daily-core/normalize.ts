@@ -24,6 +24,18 @@ export function yesterdayInTimezone(timezone: string, now = Date.now()) {
   return dayjs(now).tz(timezone).subtract(1, "day").format("YYYY-MM-DD");
 }
 
+/** Last completed ISO week (Mon..Sun) in `timezone`. */
+export function lastWeekInTimezone(timezone: string, now = Date.now()) {
+  const localDate = dayjs(now).tz(timezone).format("YYYY-MM-DD");
+  const todayUtc = Date.parse(`${localDate}T00:00:00Z`);
+  const daysSinceMonday = (new Date(todayUtc).getUTCDay() + 6) % 7;
+  const thisMondayUtc = todayUtc - daysSinceMonday * DAY_MS;
+  return {
+    from: new Date(thisMondayUtc - 7 * DAY_MS).toISOString().slice(0, 10),
+    to: new Date(thisMondayUtc - DAY_MS).toISOString().slice(0, 10),
+  };
+}
+
 /** Existing fetchers look back N days from now; this N reaches the window start. */
 export function fetchDaysFor(coreDate: string, timezone: string, now = Date.now()) {
   const { windowStartAt } = resolveDailyWindow(coreDate, timezone);
